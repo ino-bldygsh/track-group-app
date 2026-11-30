@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f1f5f9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>陸上練習 グループ分け</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>練習グループ分け</h1>
+    <p id="count"></p>
+    <p id="status" role="status"></p>
+  </div>
+  <div class="actions">
+    <button id="paceBtn">ペース設定</button>
+    <button id="rosterBtn">名簿編集</button>
+    <button id="resetBtn">全員リセット</button>
+    <button id="logoutBtn" hidden>ログアウト</button>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="ブロック切り替え">
+  <button data-block="middle">中距離</button>
+  <button data-block="long">長距離</button>
+</nav>
+
+<main>
+  <div class="fields">
+    <label>日付<input type="date" id="day"></label>
+    <label>場所<input id="place" placeholder="例：競技場" autocomplete="off"></label>
+    <label class="wide">メニュー<input id="menu" autocomplete="off"></label>
+  </div>
+  <p class="hint">名前の札をドラッグして移動します（札をタップ → 移動先をタップでもOK）。</p>
+  <div id="board"></div>
+  <div id="other"></div>
+  <div id="pool"></div>
+</main>
+
+<dialog id="rosterDlg"><form method="dialog">
+  <h2>選手名簿の編集</h2>
+  <p>中距離・長距離で共通の名簿です。1行に1人ずつ入力してください（Excelの名前の列も貼り付けられます）。同姓の場合は姓名などで区別してください。名簿から消しても過去の記録は残ります。</p>
+  <textarea id="rosterText" rows="14" aria-label="選手名"></textarea>
+  <p class="error" id="rosterError"></p>
+  <div class="row"><button value="cancel">キャンセル</button><button value="ok" class="primary">反映する</button></div>
+</form></dialog>
+
+<dialog id="paceDlg"><form method="dialog">
+  <h2 id="paceTitle"></h2>
+  <p>400mのラップタイムを秒で入力してください。小さい順に自動で並びます。表示中の日付に反映し、このブロックの今後の標準にもなります。削除した枠の選手は名前置き場に戻ります。</p>
+  <div id="paceList"></div>
+  <button type="button" id="addPace">＋ ペースを追加</button>
+  <p class="error" id="paceError"></p>
+  <div class="row"><button value="cancel">キャンセル</button><button value="ok" class="primary">反映する</button></div>
+</form></dialog>
+
+<dialog id="loginDlg"><form id="loginForm">
+  <h2>部の合言葉を入力</h2>
+  <p>一度ログインすると、この端末では次回から入力不要です。</p>
+  <input type="password" id="password" autocomplete="current-password" required aria-label="合言葉">
+  <p class="error" id="loginError"></p>
+  <div class="row"><button class="primary">ログイン</button></div>
+</form></dialog>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
