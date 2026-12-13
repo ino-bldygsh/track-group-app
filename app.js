@@ -198,7 +198,11 @@ function render() {
   $('count').textContent = `${BLOCKS[block].name}：選択済み ${chosen}人 / 名簿 ${total}人`;
   const paces = shownPaces();
   $('board').style.gridTemplateRows = `repeat(${Math.ceil(paces.length / 2) || 1}, auto)`;
-  $('board').replaceChildren(...paces.map(p => zone(String(p), p + '秒', bySlot[p] || [])));
+  const makomanai = (practice().place || '').trim() === '真駒内';
+  $('board').replaceChildren(...paces.map(p => {
+    const title = makomanai ? `${p}秒（307m換算 ${Math.round(p * 307 / 400)}秒）` : `${p}秒`;
+    return zone(String(p), title, bySlot[p] || []);
+  }));
   $('other').replaceChildren(zone('other', '別メニュー', bySlot.other || []));
   $('pool').replaceChildren(zone('', '名前置き場', bySlot[''] || []));
   renderStatus();
