@@ -30,6 +30,7 @@ cache.member_notes ||= {};
 let queue = load('queue', {});           // 未送信の変更（再読み込みしても残る）
 const today = () => new Date().toLocaleDateString('sv-SE');
 const view = load('view', {});
+let poolCollapsed = Boolean(view.poolCollapsed);
 let block = BLOCKS[view.block] ? view.block : 'middle';
 // 同じ日のうちは再読み込みしても見ていた日付を保つ
 let day = view.savedOn === today() && view.day ? view.day : today();
@@ -180,9 +181,25 @@ function chip(m) {
   c.addEventListener('click', e => { if (e.detail === 0) { e.stopPropagation(); openMemo(m); } }); // キーボード操作
   return c;
 }
-function zone(slot, title, list) {
-  const z = el('div', { className: 'zone' },
-    el('div', { className: 'label' }, el('b', {}, title), el('small', {}, list.length + '人')),
+function zone(slot, title, list, collapsible = false) {
+  const label = el('div', { className: 'label' }, el('b', {}, title), el('small', {}, list.length + '人'));
+  if (collapsible) {
+    label.prepend(el('button', {
+      type: 'button',
+      className: 'pool-toggle',
+      textContent: poolCollapsed ? '▶' : '▼',
+      ariaLabel: poolCollapsed ? '名前置き場を表示' : '名前置き場を隠す',
+      ariaExpanded: String(!poolCollapsed),
+      onclick: e => {
+        e.stopPropagation();
+        poolCollapsed = !poolCollapsed;
+        saveView();
+        render();
+      }
+    }));
+  }
+  const z = el('div', { className: 'zone' + (collapsible && poolCollapsed ? ' pool-collapsed' : '') },
+    label,
     el('div', { className: 'chips' }, ...list.map(chip)));
   z.dataset.slot = slot;
   return z;
@@ -214,7 +231,7 @@ function render() {
     return zone(String(p), title, bySlot[p] || []);
   }));
   $('other').replaceChildren(zone('other', '別メニュー', bySlot.other || []));
-  $('pool').replaceChildren(zone('', '名前置き場', bySlot[''] || []));
+  $('pool').replaceChildren(zone('', '名前置き場', bySlot[''] || [], true));
   renderStatus();
 }
 function renderStatus() {
@@ -306,7 +323,7 @@ document.querySelector('main').addEventListener('click', e => {
   toggleSelect(selected);
 });
 // ---- 入力・ボタン ----
-function saveView() { save('view', { block, day, savedOn: today() }); }
+function saveView() { save('view', { block, day, savedOn: today(), poolCollapsed }); }
 function switchView() {
   selected = null; document.body.classList.remove('picking'); lastTap = null;
   document.activeElement?.blur();
