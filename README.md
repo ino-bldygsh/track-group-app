@@ -60,3 +60,6 @@ window.APP_CONFIG = {
 - Supabase の無料プランは、1週間ほど利用が少ないと一時停止されることがあります。データは残り、管理画面から再開できます。長期休み明けは練習前に確認してください。
   https://supabase.com/docs/guides/platform/free-project-pausing
 - 合言葉を知っている人は全員が編集できます。部員が入れ替わったらパスワードを変え、必要に応じて古い端末のログインも無効化してください。
+
+## 選手メモの追加
+既存のSupabaseを使っている場合は、SQL Editorで dd-member-notes.sql の内容を1回実行してください。schema.sql を再実行する場合は、この列追加も含まれます。メモ付きの名前札はオレンジ色で表示され、タップで編集できます。

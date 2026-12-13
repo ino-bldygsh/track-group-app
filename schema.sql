@@ -15,8 +15,11 @@ create table if not exists public.members (
   id text primary key,
   name text not null default '',
   sort int not null default 0,
-  active boolean not null default true
+  active boolean not null default true,
+  note text not null default ''
 );
+-- 既存のデータベースにもメモ列を追加する
+alter table public.members add column if not exists note text not null default '';
 -- ブロックごとの標準ペース
 create table if not exists public.block_settings (
   block text primary key check (block in ('middle','long')),

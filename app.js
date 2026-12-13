@@ -155,20 +155,26 @@ function move(id, slot) {
 }
 
 // ---- 描画 ----
-let selected = null, dragging = null, renderPending = false;
+let dragging = null, renderPending = false;
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
   return node;
 }
 function chip(m) {
-  const c = el('button', { type: 'button', className: 'chip' + (selected === m.id ? ' selected' : '') }, m.name);
+  const hasNote = Boolean((m.note || '').trim());
+  const c = el('button', {
+    type: 'button',
+    className: 'chip' + (hasNote ? ' has-note' : ''),
+    title: hasNote ? 'メモあり・タップして編集' : 'タップしてメモを編集',
+    'aria-label': m.name + (hasNote ? '（メモあり）' : '（メモなし）')
+  }, m.name);
   c.dataset.id = m.id;
   const other = block === 'middle' ? 'long' : 'middle';
   const s = slotOf(m.id, other);
   if (s) c.append(el('span', { className: 'tag', title: BLOCKS[other].name + 'で選択済み' }, BLOCKS[other].name[0] + (s === 'other' ? ' 別' : ' ' + s)));
   c.addEventListener('pointerdown', startDrag);
-  c.addEventListener('click', e => { if (e.detail === 0) { e.stopPropagation(); toggleSelect(m.id); } }); // キーボード操作
+  c.addEventListener('click', e => { if (e.detail === 0) { e.stopPropagation(); openMemo(m); } }); // キーボード操作
   return c;
 }
 function zone(slot, title, list) {
@@ -201,7 +207,7 @@ function render() {
   const makomanai = (practice().place || '').trim() === '真駒内';
   $('board').replaceChildren(...paces.map(p => {
     const convertedPace = (p * 307 / 400).toFixed(1);
-    const title = makomanai ? `${p}秒（${convertedPace}秒）` : `${p}秒`;
+  const title = makomanai ? `${p}秒（${convertedPace}秒）` : `${p}秒`;
     return zone(String(p), title, bySlot[p] || []);
   }));
   $('other').replaceChildren(zone('other', '別メニュー', bySlot.other || []));
@@ -225,12 +231,7 @@ function renderStatus() {
   $('logoutBtn').hidden = !(SHARED && signedIn);
 }
 
-// ---- ドラッグ＆タップ移動 ----
-function toggleSelect(id) {
-  selected = selected === id ? null : id;
-  document.body.classList.toggle('picking', !!selected);
-  render();
-}
+// ---- ドラッグ移動 ----
 const zoneAt = (x, y) => document.elementFromPoint(x, y)?.closest('.zone');
 function startDrag(e) {
   if (e.button !== 0 || dragging) return;
@@ -265,11 +266,9 @@ function startDrag(e) {
     document.querySelectorAll('.zone.over').forEach(z => z.classList.remove('over'));
     dragging = null;
     if (ev.type === 'pointerup' && day === startDay && block === startBlock) {
-      if (target) { move(id, target.dataset.slot); selected = null; document.body.classList.remove('picking'); render(); }
-      else if (!wasDrag) {
-        // 描画し直すと直後のclickが移動先扱いになるので1拍おく
-        setTimeout(() => toggleSelect(id));
-      } else render();
+      if (target) { move(id, target.dataset.slot); render(); }
+      else if (!wasDrag) setTimeout(() => openMemo(members().find(m => m.id === id)));
+      else render();
     } else render();
     renderPending = false;
   };
@@ -277,17 +276,9 @@ function startDrag(e) {
   addEventListener('pointerup', onEnd);
   addEventListener('pointercancel', onEnd);
 }
-document.querySelector('main').addEventListener('click', e => {
-  const z = e.target.closest('.zone');
-  if (!selected || !z || e.target.closest('.chip')) return;
-  move(selected, z.dataset.slot);
-  toggleSelect(selected);
-});
-
 // ---- 入力・ボタン ----
 function saveView() { save('view', { block, day, savedOn: today() }); }
 function switchView() {
-  selected = null; document.body.classList.remove('picking');
   document.activeElement?.blur();
   saveView(); render(); scheduleRefresh(0);
 }
@@ -327,6 +318,25 @@ $('rosterDlg').querySelector('[value=ok]').onclick = e => {
   $('rosterDlg').close();
   render();
 };
+
+let memoTarget = null;
+function openMemo(member) {
+  if (!member) return;
+  memoTarget = member;
+  $('memoTitle').textContent = `${member.name}のメモ`;
+  $('memoText').value = member.note || '';
+  $('memoDlg').showModal();
+  $('memoText').focus();
+}
+$('memoDlg').querySelector('[value=ok]').onclick = e => {
+  e.preventDefault();
+  if (!memoTarget) return;
+  write('members', { id: memoTarget.id, note: $('memoText').value.trim() });
+  $('memoDlg').close();
+  memoTarget = null;
+  render();
+};
+$('memoDlg').querySelector('[value=cancel]').onclick = () => { memoTarget = null; };
 
 let paceTarget, pacesAtOpen;
 function paceRow(value = '') {
