@@ -36,7 +36,7 @@
     <label>場所<input id="place" placeholder="例：競技場" autocomplete="off"></label>
     <label class="wide">メニュー<input id="menu" autocomplete="off"></label>
   </div>
-  <p class="hint">名前をタップするとメモを編集できます。名前の札はドラッグして移動します。</p>
+  <p class="hint">名前をクリックして選択し、移動先をクリックすると配置できます。ドラッグでも移動できます。メモは長押しまたはダブルタップで編集します。</p>
   <div id="board"></div>
   <div id="other"></div>
   <div id="pool"></div>
@@ -52,7 +52,7 @@
 
 <dialog id="memoDlg"><form method="dialog">
   <h2 id="memoTitle">選手のメモ</h2>
-  <p>メモは中距離・長距離で共通です。</p>
+  <p>メモはこの日だけ保存されます。別の日には表示されません。</p>
   <textarea id="memoText" rows="6" aria-label="選手メモ" placeholder="メモを入力"></textarea>
   <div class="row"><button value="cancel">キャンセル</button><button value="ok" class="primary">保存</button></div>
 </form></dialog>

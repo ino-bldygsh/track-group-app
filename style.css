@@ -32,8 +32,9 @@ input,textarea{display:block;width:100%;margin-top:3px;padding:10px;border:1px s
 .chip{padding:8px 12px;border-color:#d6b35c;background:#fef3c7;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none;max-width:100%;overflow-wrap:anywhere}
 .chip.has-note{background:#fb923c;border-color:#ea580c;color:#431407}
 .chip .tag{margin-left:5px;padding:1px 5px;border-radius:5px;background:#fff;font-size:11px;color:#475569}
+.chip.selected{outline:3px solid var(--accent)}
 .chip.ghost{position:fixed;z-index:10;pointer-events:none;box-shadow:0 8px 20px #0004}
-.zone.over{border-color:var(--accent)}
+.zone.over,body.picking .zone:hover{border-color:var(--accent)}
 dialog{width:min(480px,calc(100vw - 24px));border:0;border-radius:14px;padding:18px}
 dialog::backdrop{background:#0f172a99}
 dialog h2{margin:0;font-size:19px}

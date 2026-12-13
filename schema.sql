@@ -15,11 +15,8 @@ create table if not exists public.members (
   id text primary key,
   name text not null default '',
   sort int not null default 0,
-  active boolean not null default true,
-  note text not null default ''
+  active boolean not null default true
 );
--- 既存のデータベースにもメモ列を追加する
-alter table public.members add column if not exists note text not null default '';
 -- ブロックごとの標準ペース
 create table if not exists public.block_settings (
   block text primary key check (block in ('middle','long')),
@@ -43,11 +40,18 @@ create table if not exists public.assignments (
   slot text not null default '',
   primary key (day, block, member_id)
 );
+-- 選手メモ（日付ごとに保存）
+create table if not exists public.member_notes (
+  day date not null,
+  member_id text not null,
+  note text not null default '',
+  primary key (day, member_id)
+);
 
 do $$
 declare t text;
 begin
-  foreach t in array array['members','block_settings','practices','assignments'] loop
+  foreach t in array array['members','block_settings','practices','assignments','member_notes'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists team_all on public.%I', t);
     execute format('create policy team_all on public.%I for all to authenticated using (public.is_team()) with check (public.is_team())', t);

@@ -7,12 +7,12 @@ const BLOCKS = {
   long: { name: '長距離', paces: range(68, 98), example: '例：1000m × 5本（r=200m jog）' }
 };
 // 各テーブルで行を特定する列
-const KEYS = { members: ['id'], block_settings: ['block'], practices: ['day', 'block'], assignments: ['day', 'block', 'member_id'] };
+const KEYS = { members: ['id'], block_settings: ['block'], practices: ['day', 'block'], assignments: ['day', 'block', 'member_id'], member_notes: ['day', 'member_id'] };
 const DEFAULT_NAMES = ['佐藤','鈴木','高橋','田中','伊藤','渡辺','山本','中村','小林','加藤','吉田','山田'];
 
 const $ = id => document.getElementById(id);
 const keyOf = (table, row) => KEYS[table].map(k => row[k]).join('|');
-const emptyData = () => ({ members: {}, block_settings: {}, practices: {}, assignments: {} });
+const emptyData = () => ({ members: {}, block_settings: {}, practices: {}, assignments: {}, member_notes: {} });
 
 // ---- 端末内の保存 ----
 const PREFIX = SHARED ? 'tg:shared:' : 'tg:local:';
@@ -26,6 +26,7 @@ function save(name, value) {
 }
 
 let cache = load('data', emptyData());   // 保存が確定したデータ
+cache.member_notes ||= {};
 let queue = load('queue', {});           // 未送信の変更（再読み込みしても残る）
 const today = () => new Date().toLocaleDateString('sv-SE');
 const view = load('view', {});
@@ -133,7 +134,9 @@ async function refresh() {
 }
 
 // ---- 画面用の読み出し ----
-const members = () => Object.values(rows('members')).sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name, 'ja'));
+const members = () => Object.values(rows('members'))
+  .map(m => ({ ...m, note: rows('member_notes')[day + '|' + m.id]?.note || '' }))
+  .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name, 'ja'));
 const practice = (b = block) => rows('practices')[day + '|' + b] || {};
 const slotOf = (id, b = block) => rows('assignments')[[day, b, id].join('|')]?.slot || '';
 const basePaces = () => practice().paces || rows('block_settings')[block]?.paces || BLOCKS[block].paces;
@@ -155,7 +158,7 @@ function move(id, slot) {
 }
 
 // ---- 描画 ----
-let dragging = null, renderPending = false;
+let selected = null, dragging = null, renderPending = false, lastTap = null;
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
@@ -166,7 +169,7 @@ function chip(m) {
   const c = el('button', {
     type: 'button',
     className: 'chip' + (hasNote ? ' has-note' : ''),
-    title: hasNote ? 'メモあり・タップして編集' : 'タップしてメモを編集',
+    title: hasNote ? 'メモあり・長押しまたはダブルタップで編集' : '長押しまたはダブルタップでメモを編集',
     'aria-label': m.name + (hasNote ? '（メモあり）' : '（メモなし）')
   }, m.name);
   c.dataset.id = m.id;
@@ -232,17 +235,27 @@ function renderStatus() {
 }
 
 // ---- ドラッグ移動 ----
+function toggleSelect(id) {
+  selected = selected === id ? null : id;
+  document.body.classList.toggle('picking', !!selected);
+  render();
+}
 const zoneAt = (x, y) => document.elementFromPoint(x, y)?.closest('.zone');
 function startDrag(e) {
   if (e.button !== 0 || dragging) return;
   const source = e.currentTarget, id = source.dataset.id;
   const x0 = e.clientX, y0 = e.clientY, startDay = day, startBlock = block;
-  let ghost = null;
+  let ghost = null, longPressed = false;
+  const longPressTimer = setTimeout(() => {
+    longPressed = true;
+    openMemo(members().find(m => m.id === id));
+  }, 650);
   dragging = id;
   const onMove = ev => {
     if (ev.pointerId !== e.pointerId) return;
     if (!ghost) {
       if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 8) return;
+      clearTimeout(longPressTimer);
       ghost = source.cloneNode(true);
       ghost.classList.add('ghost');
       document.body.append(ghost);
@@ -257,6 +270,7 @@ function startDrag(e) {
   };
   const onEnd = ev => {
     if (ev.pointerId !== e.pointerId) return;
+    clearTimeout(longPressTimer);
     removeEventListener('pointermove', onMove);
     removeEventListener('pointerup', onEnd);
     removeEventListener('pointercancel', onEnd);
@@ -266,8 +280,17 @@ function startDrag(e) {
     document.querySelectorAll('.zone.over').forEach(z => z.classList.remove('over'));
     dragging = null;
     if (ev.type === 'pointerup' && day === startDay && block === startBlock) {
-      if (target) { move(id, target.dataset.slot); render(); }
-      else if (!wasDrag) setTimeout(() => openMemo(members().find(m => m.id === id)));
+      if (target) { move(id, target.dataset.slot); selected = null; document.body.classList.remove('picking'); render(); }
+      else if (!wasDrag && !longPressed) {
+        const now = Date.now();
+        if (lastTap?.id === id && now - lastTap.time < 450) {
+          selected = null; document.body.classList.remove('picking'); lastTap = null;
+          openMemo(members().find(m => m.id === id));
+        } else {
+          lastTap = { id, time: now };
+          toggleSelect(id);
+        }
+      }
       else render();
     } else render();
     renderPending = false;
@@ -276,9 +299,16 @@ function startDrag(e) {
   addEventListener('pointerup', onEnd);
   addEventListener('pointercancel', onEnd);
 }
+document.querySelector('main').addEventListener('click', e => {
+  const zone = e.target.closest('.zone');
+  if (!selected || !zone || e.target.closest('.chip')) return;
+  move(selected, zone.dataset.slot);
+  toggleSelect(selected);
+});
 // ---- 入力・ボタン ----
 function saveView() { save('view', { block, day, savedOn: today() }); }
 function switchView() {
+  selected = null; document.body.classList.remove('picking'); lastTap = null;
   document.activeElement?.blur();
   saveView(); render(); scheduleRefresh(0);
 }
@@ -323,7 +353,7 @@ let memoTarget = null;
 function openMemo(member) {
   if (!member) return;
   memoTarget = member;
-  $('memoTitle').textContent = `${member.name}のメモ`;
+  $('memoTitle').textContent = `${member.name}のメモ（${day}）`;
   $('memoText').value = member.note || '';
   $('memoDlg').showModal();
   $('memoText').focus();
@@ -331,7 +361,7 @@ function openMemo(member) {
 $('memoDlg').querySelector('[value=ok]').onclick = e => {
   e.preventDefault();
   if (!memoTarget) return;
-  write('members', { id: memoTarget.id, note: $('memoText').value.trim() });
+  write('member_notes', { day, member_id: memoTarget.id, note: $('memoText').value.trim() });
   $('memoDlg').close();
   memoTarget = null;
   render();
