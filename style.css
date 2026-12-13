@@ -29,7 +29,7 @@ input,textarea{display:block;width:100%;margin-top:3px;padding:10px;border:1px s
 #pool .zone{display:block;background:#e2e8f0}
 #pool .label{border:0;padding-bottom:0}
 #pool .label b{display:inline;margin-right:6px}
-#pool .pool-toggle{padding:0 6px;margin-right:4px;border:0;background:transparent;font-size:16px;line-height:1;color:#475569;vertical-align:1px}
+#pool .pool-toggle{padding:0 6px;margin-right:4px;border:0;background:transparent;font-size:inherit;font-weight:700;line-height:inherit;color:inherit;vertical-align:1px}
 #pool .pool-collapsed .chips{display:none}
 .chip{padding:8px 12px;border-color:#d6b35c;background:#fef3c7;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none;max-width:100%;overflow-wrap:anywhere}
 .chip.has-note{background:#fb923c;border-color:#ea580c;color:#431407}
