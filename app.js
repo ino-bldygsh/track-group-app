@@ -184,10 +184,11 @@ function chip(m) {
 function zone(slot, title, list, collapsible = false) {
   const label = el('div', { className: 'label' }, el('b', {}, title), el('small', {}, list.length + '人'));
   if (collapsible) {
-    label.prepend(el('button', {
+    const count = label.querySelector('small');
+    label.replaceChildren(el('button', {
       type: 'button',
       className: 'pool-toggle',
-      textContent: poolCollapsed ? '▶' : '▼',
+      textContent: `${poolCollapsed ? '▶' : '▼'} ${title}`,
       ariaLabel: poolCollapsed ? '名前置き場を表示' : '名前置き場を隠す',
       ariaExpanded: String(!poolCollapsed),
       onclick: e => {
@@ -196,7 +197,7 @@ function zone(slot, title, list, collapsible = false) {
         saveView();
         render();
       }
-    }));
+    }), count);
   }
   const z = el('div', { className: 'zone' + (collapsible && poolCollapsed ? ' pool-collapsed' : '') },
     label,
